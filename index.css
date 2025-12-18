@@ -1,0 +1,9 @@
+#drummer div {
+  display: inline-block;
+  font-size: 2rem;
+  margin: 0 5px;
+  transition: transform 0.1s;
+}
+.hit {
+  transform: scale(1.5);
+}

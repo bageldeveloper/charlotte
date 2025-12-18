@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>jammin</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    color: #000000;
+    font-family: sans-serif;
+  }
+
+  h1 { text-align: center; margin: 0.5rem 0; }
+
+  /* Top visualizer */
+  #myVisualizer {
+    height: 120px;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  /* Drum container */
+  #drum-container {
+    flex: 1;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* Bass guitar player */
+  #bass-player {
+    image-rendering: crisp-edges;
+    position: absolute;
+    top: 50%;           /* center vertically with drums */
+    left: 30%;          /* to the left of drum kit */
+    width: 60%;
+    transform: translate(-50%, -50%);
+    transform-origin: center center;
+    transition: transform 0.1s;
+  }
+
+  /* Pixel art drums */
+  .drum {
+    image-rendering: crisp-edges;
+    position: absolute;
+    width: 60%;
+    transform-origin: center;
+    transition: transform 0.05s;
+  }
+
+  .drum.hit {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+
+  /* All drums centered */
+  .kick, .tom, .bg, .snare, .hihat, .tom1, .tom2, .tom3, .crash, .ride {
+    top: 50%;
+    left: 65%;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Bottom player panel */
+#player-container {
+  position: fixed;       /* stay at the bottom */
+  bottom: 0;             /* stick to bottom */
+  left: 0;
+  width: 100%;           /* full width */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: #222;
+  gap: 10px;
+  z-index: 9999;         /* top layer */
+}
+
+  #player-container input[type="file"], #songSelect {
+    font-size: 16px;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+  }
+
+  #player {
+    display: block;
+    width: 90%;
+  }
+</style>
+</head>
+<body>
+
+
+<!-- Top visualizer -->
+
+
+<!-- Center drum kit + bass player -->
+<div id="drum-container">
+  <img src="bass-low.png" id="bass-player">
+
+  <img src="tom.png" class="drum tom">
+  <img src="snare.png" class="drum snare">
+  <img src="hitom.png" class="drum tom1">
+  <img src="lowtom.png" class="drum tom3">
+  <img src="midtom.png" class="drum tom2">
+  <img src="drumbg.png" class="drum bg">
+  <img src="hihateclosed.png" class="drum hihat" id="hihat">
+  <img src="kick.png" class="drum kick">
+  <img src="crash (3).png" class="drum crash">
+  <img src="ride (3).png" class="drum ride">
+</div>
+
+<!-- Bottom player with song select and file upload -->
+<div id="player-container">
+  <select id="songSelect">
+    <option value="">Select a song...</option>
+    <option value="./midi/cemetarygates.mid">Cemetary Gates - Pantera</option>
+    <option value="./midi/domination.mid">Domination - Pantera</option>
+    <option value="./midi/eyeless.mid">Eyeless - Slipknot</option>
+        <option value="./midi/lastsuprise.mid">Last Suprise - Persona 5</option>
+
+            <option value="./midi/myownsummer.mid">My Own Summer - Deftones</option>
+
+                <option value="./midi/plastic.mid">Fake Plastic Trees - Radiohead</option>
+
+                    <option value="./midi/suffocate.mid">Suffocate - Knocked Loose</option>
+
+                        <option value="./midi/walk.mid">Walk - Pantera</option>
+
+
+  </select>
+  <input type="file" id="midiFile" accept="audio/midi">
+  <midi-player
+    id="player"
+    sound-font="https://storage.googleapis.com/magentadata/js/soundfonts/sgm_plus"
+    visualizer="#myVisualizer">
+  </midi-player>
+</div>
+
+<script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/html-midi-player@1.5.0"></script>
+
+<script>
+  const fileInput = document.getElementById("midiFile");
+  const player = document.getElementById("player");
+  const bassPlayer = document.getElementById("bass-player");
+  const songSelect = document.getElementById("songSelect");
+
+  // Map drum elements
+  const drums = {
+    kick: document.querySelector(".kick"),
+    snare: document.querySelector(".snare"),
+    hihat: document.getElementById("hihat"),
+    tom1: document.querySelector(".tom1"),
+    tom2: document.querySelector(".tom2"),
+    tom3: document.querySelector(".tom3"),
+    crash: document.querySelector(".crash"),
+    ride: document.querySelector(".ride")
+  };
+
+  // GM Drum mapping
+  const DRUM_MAP = {
+    35: "kick", 36: "kick",
+    38: "snare", 40: "snare", 37: "snare", 39: "snare",
+    42: "hihat", 44: "hihat", 46: "hihat", 22: "hihat",
+    45: "tom1", 41: "tom1", 43: "tom1",
+    47: "tom2", 50: "tom2",
+    48: "tom3", 49: "tom3",
+    49: "crash", 55: "crash", 57: "crash",
+    51: "ride", 53: "ride", 59: "ride"
+  };
+
+  // Handle song select
+  songSelect.addEventListener("change", () => {
+    const selected = songSelect.value;
+    if (!selected) return;
+    player.src = selected;
+  });
+
+  // Handle file upload
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    player.src = URL.createObjectURL(file);
+    songSelect.value = ""; // deselect dropdown if file uploaded
+  });
+
+  // Animate drums and bass
+  player.addEventListener("note", e => {
+    const note = e.detail.note;
+
+    if (note.isDrum) {
+      const drumName = DRUM_MAP[note.pitch];
+      if (!drumName) return;
+      const el = drums[drumName];
+      if (!el) return;
+
+      if (drumName === "hihat") {
+        if ([46].includes(note.pitch)) el.src = "hihateopen.png";
+        else el.src = "hihateclosed.png";
+      }
+
+      el.classList.add("hit");
+      setTimeout(() => {
+        el.classList.remove("hit");
+        if (drumName === "hihat") el.src = "hihateclosed.png";
+      }, 120);
+    } else if (note.pitch >= 5 && note.pitch <= 52) {
+      if (note.velocity > 50) bassPlayer.src = "bass-high.png";
+      else bassPlayer.src = "bass-low.png";
+      setTimeout(() => bassPlayer.src = "bass-low.png", 120);
+    }
+  });
+</script>
+
+</body>
+</html>
